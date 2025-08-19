@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analyseur de Thèse Académique</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.11.338/pdf.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.4.18/mammoth.browser.min.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .prose h3 {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-top: 1.5em;
+            margin-bottom: 0.5em;
+        }
+        .prose h4 {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-top: 1.2em;
+            margin-bottom: 0.4em;
+            color: #4338ca; /* Indigo 700 */
+        }
+        .prose p {
+            margin-bottom: 1em;
+        }
+        .prose ul {
+            list-style-position: inside;
+            padding-left: 0;
+        }
+        .prose li {
+            margin-bottom: 0.5em;
+            position: relative;
+        }
+        html[dir="ltr"] .prose li { padding-left: 1.5rem; }
+        html[dir="rtl"] .prose li { padding-right: 1.5rem; }
+
+        .prose li::before {
+            content: '•';
+            position: absolute;
+            top: 0;
+            color: #4f46e5;
+        }
+        html[dir="ltr"] .prose li::before { left: 0; }
+        html[dir="rtl"] .prose li::before { right: 0; }
+
+        .file-drop-zone.dragover {
+            border-color: #4f46e5;
+            background-color: #f0f4ff;
+        }
+        /* Style for the language selector */
+        select {
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            appearance: none;
+            background-repeat: no-repeat;
+            background-size: 1.25em 1.25em;
+        }
+        html[dir="ltr"] select {
+            background-image: url('data:image/svg+xml;charset=UTF-8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="none" stroke="%236b7280" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l4 4 4-4"/></svg>');
+            background-position: right 0.75rem center;
+            padding-right: 2.5rem;
+        }
+        html[dir="rtl"] select {
+            background-image: url('data:image/svg+xml;charset=UTF-8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="none" stroke="%236b7280" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 9l-4 4-4-4"/></svg>');
+            background-position: left 0.75rem center;
+            padding-left: 2.5rem;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800">
+
+    <div class="container mx-auto p-4 sm:p-6 md:p-8 max-w-4xl">
+        
+        <header class="text-center mb-8">
+            <h1 class="text-3xl sm:text-4xl font-bold text-gray-900">Analyseur de Thèse Académique</h1>
+            <p class="mt-2 text-md text-gray-600">Soumettez votre thèse pour obtenir un rapport d'expert.</p>
+        </header>
+
+        <div class="bg-white p-6 rounded-xl shadow-md mb-8">
+            <div class="mb-6">
+                <label for="thesis-lang" class="block text-lg font-semibold text-gray-700 mb-2">Langue de la thèse :</label>
+                <select id="thesis-lang" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-shadow duration-200 bg-white">
+                    <option value="fr">Français</option>
+                    <option value="en">Anglais</option>
+                    <option value="ar">Arabe</option>
+                </select>
+            </div>
+
+            <label for="thesis-file" class="block text-lg font-semibold text-gray-700 mb-3">Téléchargez votre thèse :</label>
+            
+            <div id="file-drop-zone" class="mt-2 flex justify-center rounded-lg border border-dashed border-gray-900/25 px-6 py-10 transition-colors duration-200">
+                <div class="text-center">
+                    <svg class="mx-auto h-12 w-12 text-gray-300" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <path fill-rule="evenodd" d="M3.375 3C2.339 3 1.5 3.84 1.5 4.875v14.25C1.5 20.16 2.34 21 3.375 21h17.25c1.035 0 1.875-.84 1.875-1.875V4.875C22.5 3.839 21.66 3 20.625 3H3.375zM9 6.75a.75.75 0 000 1.5h6a.75.75 0 000-1.5H9zm0 3.75a.75.75 0 000 1.5h6a.75.75 0 000-1.5H9zm0 3.75a.75.75 0 000 1.5h6a.75.75 0 000-1.5H9z" clip-rule="evenodd" />
+                    </svg>
+                    <div class="mt-4 flex text-sm leading-6 text-gray-600">
+                        <label for="thesis-file" class="relative cursor-pointer rounded-md bg-white font-semibold text-indigo-600 focus-within:outline-none focus-within:ring-2 focus-within:ring-indigo-600 focus-within:ring-offset-2 hover:text-indigo-500">
+                            <span>Sélectionnez un fichier</span>
+                            <input id="thesis-file" name="thesis-file" type="file" class="sr-only" accept=".txt,.pdf,.docx">
+                        </label>
+                        <p class="pl-1">ou glissez-déposez</p>
+                    </div>
+                    <p class="text-xs leading-5 text-gray-600">Fichiers .txt, .pdf, .docx acceptés</p>
+                    <p id="file-name" class="text-sm font-medium text-gray-900 mt-2"></p>
+                </div>
+            </div>
+            
+            <button id="analyze-btn" class="mt-6 w-full bg-indigo-600 text-white font-bold py-3 px-6 rounded-lg hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-transform transform hover:scale-101 duration-200 flex items-center justify-center">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" viewBox="0 0 20 20" fill="currentColor"><path d="M9 2a1 1 0 000 2h2a1 1 0 100-2H9z" /><path fill-rule="evenodd" d="M4 5a2 2 0 012-2 3 3 0 003 3h2a3 3 0 003-3 2 2 0 012 2v11a2 2 0 01-2 2H6a2 2 0 01-2-2V5zm3 4a1 1 0 000 2h.01a1 1 0 100-2H7zm3 0a1 1 0 000 2h3a1 1 0 100-2h-3zm-3 4a1 1 0 100 2h.01a1 1 0 100-2H7zm3 0a1 1 0 100 2h3a1 1 0 100-2h-3z" clip-rule="evenodd" /></svg>
+                Analyser la Thèse
+            </button>
+        </div>
+
+        <div id="report-container" class="bg-white p-6 rounded-xl shadow-md" style="display: none;">
+            <div class="flex justify-between items-center border-b pb-3 mb-4">
+                <h2 class="text-2xl font-bold text-gray-900">Rapport d'Analyse</h2>
+                <button id="copy-btn" class="flex items-center px-3 py-2 border border-transparent text-sm font-medium rounded-md text-gray-700 bg-gray-100 hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
+                    <svg id="copy-icon" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg>
+                    <svg id="check-icon" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>
+                    <span id="copy-text">Copier</span>
+                </button>
+            </div>
+            <div id="loader" class="text-center py-10" style="display: none;">
+                <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600 mx-auto"></div>
+                <p class="mt-4 text-gray-600">Analyse en cours... Veuillez patienter.</p>
+            </div>
+            <div id="report-content" class="prose max-w-none"></div>
+            <div id="error-message" class="hidden mt-4 p-4 bg-red-100 border border-red-400 text-red-700 rounded-lg">
+                <p><strong class="font-bold">Erreur :</strong> Une erreur est survenue. Veuillez réessayer.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.11.338/pdf.worker.min.js`;
+
+        const analyzeBtn = document.getElementById('analyze-btn');
+        const thesisFile = document.getElementById('thesis-file');
+        const fileNameDisplay = document.getElementById('file-name');
+        const fileDropZone = document.getElementById('file-drop-zone');
+        const langSelector = document.getElementById('thesis-lang');
+        
+        const reportContainer = document.getElementById('report-container');
+        const loader = document.getElementById('loader');
+        const reportContent = document.getElementById('report-content');
+        const errorMessage = document.getElementById('error-message');
+        const errorText = errorMessage.querySelector('p');
+
+        const copyBtn = document.getElementById('copy-btn');
+        const copyIcon = document.getElementById('copy-icon');
+        const checkIcon = document.getElementById('check-icon');
+        const copyText = document.getElementById('copy-text');
+
+        const supportedTypes = ['text/plain', 'application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
+
+        function handleFile(file) {
+            if (file && supportedTypes.includes(file.type)) {
+                const dataTransfer = new DataTransfer();
+                dataTransfer.items.add(file);
+                thesisFile.files = dataTransfer.files;
+                fileNameDisplay.textContent = `Fichier sélectionné : ${file.name}`;
+                errorMessage.classList.add('hidden');
+            } else {
+                fileNameDisplay.textContent = 'Type de fichier non supporté. Veuillez choisir un .txt, .pdf, ou .docx';
+            }
+        }
+
+        langSelector.addEventListener('change', (e) => {
+            document.documentElement.setAttribute('dir', e.target.value === 'ar' ? 'rtl' : 'ltr');
+        });
+
+        thesisFile.addEventListener('change', () => { if (thesisFile.files.length > 0) handleFile(thesisFile.files[0]); });
+        fileDropZone.addEventListener('dragover', (e) => { e.preventDefault(); fileDropZone.classList.add('dragover'); });
+        fileDropZone.addEventListener('dragleave', () => fileDropZone.classList.remove('dragover'));
+        fileDropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            fileDropZone.classList.remove('dragover');
+            if (e.dataTransfer.files.length > 0) handleFile(e.dataTransfer.files[0]);
+        });
+        
+        function getPrompt(text, lang, evaluationDate) {
+            const prompts = {
+                fr: {
+                    langName: "Français",
+                    header: `**Titre de la thèse :** [Titre à extraire du texte]\n**Rapport d'Analyse par :** L'Évaluateur Académique IA\n**Date d'évaluation :** ${evaluationDate}\n\n---\n`,
+                    instruction: `Pour chaque section ci-dessous, évaluez d'abord les points forts, puis les zones d'inaboutissement. Pour chaque point (fort ou faible), vous devez inventer et assigner une appellation scientifique concise qui le qualifie.`,
+                    sections: `
+                        ### 1. Appréciation de la Maîtrise d'Œuvre Scientifique
+                        - **Hommage académique**: Commencez par un hommage. Saluez les membres du jury pour leur discernement. Félicitez le directeur de thèse en identifiant trois de ses qualités manifestes dans ce travail (par ex., la *perspicacité heuristique*, la *rigueur structurelle de l'encadrement*, la *bienveillance épistémique*). Félicitez le doctorant pour trois de ses vertus cardinales démontrées (par ex., la *ténacité intellectuelle*, l'*audace conceptuelle*, la *finesse analytique*). Le tout doit être formulé avec une éloquence inouïe, digne d'un rapport d'érudit.
+
+                        ### 2. Positionnement Épistémologique Global
+                        - *Appellation scientifique* : Proposez une appellation pour classer cette thèse dans l'évolution de son champ disciplinaire.
+
+                        ### 3. Titre et Résumé
+                        #### Points Forts
+                        - *Appellation scientifique* : Analyse...
+                        #### Zones d'inaboutissement
+                        - *Appellation scientifique* : Analyse...
+
+                        ### 4. Introduction (Revue de littérature et Plan)
+                        #### Points Forts
+                        - *Appellation scientifique* : Analyse...
+                        #### Zones d'inaboutissement
+                        - *Appellation scientifique* : Analyse...
+
+                        ### 5. Problématique, Questions et Hypothèses
+                        #### Points Forts
+                        - *Appellation scientifique* : Analyse...
+                        #### Zones d'inaboutissement
+                        - *Appellation scientifique* : Analyse...
+
+                        ### 6. Cadre Conceptuel et Terminologique
+                        #### Points Forts
+                        - *Appellation scientifique* : Analyse...
+                        #### Zones d'inaboutissement
+                        - *Appellation scientifique* : Analyse...
+
+                        ### 7. Approches Théoriques
+                        #### Points Forts
+                        - *Appellation scientifique* : Analyse...
+                        #### Zones d'inaboutissement
+                        - *Appellation scientifique* : Analyse...
+
+                        ### 8. Approches Méthodologiques
+                        #### Points Forts
+                        - *Appellation scientifique* : Analyse...
+                        #### Zones d'inaboutissement
+                        - *Appellation scientifique* : Analyse...
+
+                        ### 9. Qualité de la Langue et Scientificité
+                        #### Points Forts
+                        - *Appellation scientifique* : Analyse...
+                        #### Zones d'inaboutissement
+                        - *Appellation scientifique* : Analyse...
+
+                        ### 10. Corps de la Thèse (Cheminement intellectuel, Scientificité)
+                        #### Points Forts
+                        - *Appellation scientifique* : Analyse...
+                        #### Zones d'inaboutissement
+                        - *Appellation scientifique* : Analyse...
+
+                        ### 11. Conclusion
+                        #### Points Forts
+                        - *Appellation scientifique* : Analyse...
+                        #### Zones d'inaboutissement
+                        - *Appellation scientifique* : Analyse...
+
+                        ### 12. Contribution et Perspectives
+                        #### Points Forts
+                        - *Appellation scientifique* : Analyse...
+                        #### Zones d'inaboutissement
+                        - *Appellation scientifique* : Analyse...
+                        
+                        ### 13. Bibliographie
+                        #### Points Forts
+                        - *Appellation scientifique* : Analyse...
+                        #### Zones d'inaboutissement
+                        - *Appellation scientifique* : Analyse...
+
+                        ### 14. Contribution au Débat Scientifique
+                        - **Dialogue Érudit**: En tant qu'érudit, engagez un dialogue direct avec les arguments centraux de la thèse. Apportez des idées nouvelles, d'une extrême profondeur et jamais explorées, qui prolongent, nuancent ou même contredisent les conclusions de l'auteur, ouvrant ainsi de nouvelles frontières à la recherche.
+                        
+                        ### 15. Appréciation Globale et Synthèse Finale
+                        - **Synthèse conclusive**: Terminez par une appréciation globale qui synthétise la valeur de la thèse et la qualité de l'encadrement, en maintenant le même niveau d'érudition et d'éloquence scientifique que le reste du rapport.`
+                },
+                en: {
+                    langName: "English",
+                    header: `**Thesis Title:** [Title to be extracted from text]\n**Analysis Report by:** The AI Academic Evaluator\n**Evaluation Date:** ${evaluationDate}\n\n---\n`,
+                    instruction: `For each section below, first evaluate the strengths, then the areas for improvement. For each point (strength or weakness), you must invent and assign a concise scientific appellation that qualifies it.`,
+                    sections: `
+                        ### 1. Appreciation of Scientific Orchestration
+                        - **Academic Tribute**: Begin with a tribute. Salute the jury members for their discernment. Commend the thesis supervisor by identifying three of their manifest qualities in this work (e.g., *heuristic insight*, *structural rigor of supervision*, *epistemic benevolence*). Praise the doctoral candidate for three of their demonstrated cardinal virtues (e.g., *intellectual tenacity*, *conceptual audacity*, *analytical finesse*). The entire passage must be formulated with unparalleled eloquence, befitting a scholar's report.
+
+                        ### 2. Overall Epistemological Positioning
+                        - *Scientific Appellation*: Propose a name to classify this thesis within the evolution of its disciplinary field.
+
+                        ### 3. Title and Abstract
+                        #### Strengths
+                        - *Scientific Appellation*: Analysis...
+                        #### Areas for Improvement
+                        - *Scientific Appellation*: Analysis...
+
+                        ### 4. Introduction (Literature Review and Outline)
+                        #### Strengths
+                        - *Scientific Appellation*: Analysis...
+                        #### Areas for Improvement
+                        - *Scientific Appellation*: Analysis...
+                        
+                        ### 5. Research Problem, Questions, and Hypotheses
+                        #### Strengths
+                        - *Scientific Appellation*: Analysis...
+                        #### Areas for Improvement
+                        - *Scientific Appellation*: Analysis...
+
+                        ### 6. Conceptual and Terminological Framework
+                        #### Strengths
+                        - *Scientific Appellation*: Analysis...
+                        #### Areas for Improvement
+                        - *Scientific Appellation*: Analysis...
+
+                        ### 7. Theoretical Approaches
+                        #### Strengths
+                        - *Scientific Appellation*: Analysis...
+                        #### Areas for Improvement
+                        - *Scientific Appellation*: Analysis...
+
+                        ### 8. Methodological Approaches
+                        #### Strengths
+                        - *Scientific Appellation*: Analysis...
+                        #### Areas for Improvement
+                        - *Scientific Appellation*: Analysis...
+                        
+                        ### 9. Language Quality and Scientificity
+                        #### Strengths
+                        - *Scientific Appellation*: Analysis...
+                        #### Areas for Improvement
+                        - *Scientific Appellation*: Analysis...
+
+                        ### 10. Body of the Thesis (Intellectual Flow, Scientific Rigor)
+                        #### Strengths
+                        - *Scientific Appellation*: Analysis...
+                        #### Areas for Improvement
+                        - *Scientific Appellation*: Analysis...
+
+                        ### 11. Conclusion
+                        #### Strengths
+                        - *Scientific Appellation*: Analysis...
+                        #### Areas for Improvement
+                        - *Scientific Appellation*: Analysis...
+
+                        ### 12. Contribution and Outlook
+                        #### Strengths
+                        - *Scientific Appellation*: Analysis...
+                        #### Areas for Improvement
+                        - *Scientific Appellation*: Analysis...
+                        
+                        ### 13. Bibliography
+                        #### Strengths
+                        - *Scientific Appellation*: Analysis...
+                        #### Areas for Improvement
+                        - *Scientific Appellation*: Analysis...
+
+                        ### 14. Contribution to the Scientific Debate
+                        - **Scholarly Dialogue**: As a scholar, engage in a direct dialogue with the thesis's central arguments. Introduce new, extremely profound, and previously unexplored ideas that extend, nuance, or even challenge the author's conclusions, thereby opening new frontiers for research.
+                        
+                        ### 15. Overall Assessment and Final Synthesis
+                        - **Concluding Synthesis**: End with an overall assessment that synthesizes the value of the thesis and the quality of the supervision, maintaining the same level of erudition and scientific eloquence as the rest of the report.`
+                },
+                ar: {
+                    langName: "العربية",
+                    header: `**عنوان الأطروحة:** [العنوان المستخرج من النص]\n**تقرير التحليل بواسطة:** المُقيِّم الأكاديمي الرقمي\n**تاريخ التقييم:** ${evaluationDate}\n\n---\n`,
+                    instruction: `لكل قسم أدناه، قم أولاً بتقييم نقاط القوة، ثم مواطن القصور. لكل نقطة (قوة أو ضعف)، يجب عليك ابتكار وتعيين تسمية علمية موجزة تصفها.`,
+                    sections: `
+                        ### ١. تقدير الإشراف العلمي والإنجاز
+                        - **تحية أكاديمية**: ابدأ بتحية. حيّ أعضاء لجنة المناقشة على بصيرتهم. أثنِ على المشرف على الأطروحة بتحديد ثلاث من صفاته المتجلية في هذا العمل (على سبيل المثال، *البصيرة الاستكشافية*، *الصرامة الهيكلية في الإشراف*، *التوجيه المعرفي الرحيم*). أشد بالطالب الباحث لثلاث من فضائله الأساسية التي أظهرها (على سبيل المثال، *المثابرة الفكرية*، *الجرأة المفاهيمية*، *الدقة التحليلية*). يجب أن تصاغ الفقرة بأكملها ببلاغة منقطعة النظير تليق بتقرير باحث خبير.
+
+                        ### ٢. التصنيف المعرفي العام
+                        - *تسمية علمية*: اقترح تسمية لتصنيف هذه الأطروحة ضمن تطور مجالها المعرفي.
+
+                        ### ٣. العنوان والملخص
+                        #### نقاط القوة
+                        - *تسمية علمية*: تحليل...
+                        #### مواطن القصور
+                        - *تسمية علمية*: تحليل...
+
+                        ### ٤. المقدمة (مراجعة الأدبيات والخطة)
+                        #### نقاط القوة
+                        - *تسمية علمية*: تحليل...
+                        #### مواطن القصور
+                        - *تسمية علمية*: تحليل...
+
+                        ### ٥. الإشكالية والأسئلة والفرضيات
+                        #### نقاط القوة
+                        - *تسمية علمية*: تحليل...
+                        #### مواطن القصور
+                        - *تسمية علمية*: تحليل...
+
+                        ### ٦. الإطار المفاهيمي والمصطلحي
+                        #### نقاط القوة
+                        - *تسمية علمية*: تحليل...
+                        #### مواطن القصور
+                        - *تسمية علمية*: تحليل...
+
+                        ### ٧. المقاربات النظرية
+                        #### نقاط القوة
+                        - *تسمية علمية*: تحليل...
+                        #### مواطن القصور
+                        - *تسمية علمية*: تحليل...
+                        
+                        ### ٨. المقاربات المنهجية
+                        #### نقاط القوة
+                        - *تسمية علمية*: تحليل...
+                        #### مواطن القصور
+                        - *تسمية علمية*: تحليل...
+                        
+                        ### ٩. جودة اللغة ودقتها العلمية
+                        #### نقاط القوة
+                        - *تسمية علمية*: تحليل...
+                        #### مواطن القصور
+                        - *تسمية علمية*: تحليل...
+
+                        ### ١٠. متن الأطروحة (المسار الفكري، الدقة العلمية)
+                        #### نقاط القوة
+                        - *تسمية علمية*: تحليل...
+                        #### مواطن القصور
+                        - *تسمية علمية*: تحليل...
+
+                        ### ١١. الخاتمة
+                        #### نقاط القوة
+                        - *تسمية علمية*: تحليل...
+                        #### مواطن القصور
+                        - *تسمية علمية*: تحليل...
+
+                        ### ١٢. المساهمة والآفاق
+                        #### نقاط القوة
+                        - *تسمية علمية*: تحليل...
+                        #### مواطن القصور
+                        - *تسمية علمية*: تحليل...
+                        
+                        ### ١٣. قائمة المراجع
+                        #### نقاط القوة
+                        - *تسمية علمية*: تحليل...
+                        #### مواطن القصور
+                        - *تسمية علمية*: تحليل...
+
+                        ### ١٤. المساهمة في الحوار العلمي
+                        - **الحوار العلمي المعمّق**: بصفتك باحثًا عميقًا، أدخل في حوار مباشر مع الحجج المركزية للأطروحة. قدم أفكارًا جديدة، ذات عمق فائق ولم تُستكشف من قبل، تعمل على توسيع أو تدقيق أو حتى تحدي استنتاجات المؤلف، مما يفتح آفاقًا جديدة للبحث.
+                        
+                        ### ١٥. التقييم العام والخلاصة النهائية
+                        - **خلاصة ختامية**: اختتم بتقييم عام يلخص قيمة الأطروحة وجودة الإشراف، مع الحفاظ على نفس المستوى من العمق والبلاغة العلمية لبقية التقرير.`
+                }
+            };
+
+            const selectedPrompt = prompts[lang];
+            
+            return `Vous êtes un évaluateur académique multilingue, expérimenté et érudit. Votre tâche est d'analyser la thèse suivante et de fournir un rapport critique et constructif. La thèse est rédigée en ${selectedPrompt.langName}. Rédigez votre rapport dans la même langue.
+            Commencez le rapport avec l'en-tête suivant, en extrayant le titre de la thèse à partir du texte fourni.
+            ${selectedPrompt.header}
+            ${selectedPrompt.instruction}
+            Suivez scrupuleusement la structure suivante :
+            ${selectedPrompt.sections}
+            --- DEBUT DU TEXTE DE LA THÈSE ---
+            ${text}
+            --- FIN DU TEXTE DE LA THÈSE ---`;
+        }
+
+        async function callGeminiApi(prompt) {
+            // NOTE: The API key is an empty string. It is expected that the execution
+            // environment (like a Canvas app) will inject a valid key automatically.
+            // A 401/403 error indicates this injection process has failed.
+            const apiKey = "AIzaSyAsGywZBk_Yxp53I3RZU-HilDlyUJiEw7Y"; 
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+
+            const payload = {
+                contents: [{
+                    role: "user",
+                    parts: [{ text: prompt }]
+                }]
+            };
+
+            const requestOptions = {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            };
+
+            const response = await fetch(apiUrl, requestOptions);
+
+            if (!response.ok) {
+                let errorMsg = `La requête API a échoué (statut ${response.status})`;
+                 if (response.status === 401 || response.status === 403) {
+                    errorMsg = "Erreur d'authentification (statut 401/403). L'environnement d'exécution n'a pas pu fournir une clé API valide pour contacter le service d'analyse. Cette erreur est extérieure à l'application elle-même.";
+                }
+                throw new Error(errorMsg);
+            }
+
+            const result = await response.json();
+            const reportText = result.candidates?.[0]?.content?.parts?.[0]?.text;
+
+            if (!reportText) {
+                throw new Error("Structure de réponse API invalide ou contenu manquant.");
+            }
+
+            return reportText;
+        }
+
+
+        async function analyzeText(text, lang, evaluationDate) {
+            try {
+                const prompt = getPrompt(text, lang, evaluationDate);
+                const reportText = await callGeminiApi(prompt);
+
+                let htmlReport = reportText
+                    .replace(/### (.*)/g, '<h3>$1</h3>')
+                    .replace(/#### (.*)/g, '<h4>$1</h4>')
+                    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                    .replace(/\*(.*?)\*/g, '<em>$1</em>')
+                    .replace(/^- (.*)/gm, '<li>$1</li>')
+                    .replace(/(\<\/li\>[\n\r\s]*\<li\>)/g, '</li><li>')
+                    .replace(/(<li>.*?<\/li>)/gs, '<ul>$1</ul>')
+                    .replace(/<\/ul>\s*<ul>/g, '')
+                    .replace(/\n/g, '<br>');
+
+                reportContent.innerHTML = htmlReport;
+               
+            } catch (error) {
+                console.error("Erreur lors de l'analyse:", error);
+                errorText.innerHTML = `<strong class="font-bold">Erreur :</strong> ${error.message}`;
+                errorMessage.classList.remove('hidden');
+            } finally {
+                loader.style.display = 'none';
+            }
+        }
+
+        analyzeBtn.addEventListener('click', async () => {
+            const file = thesisFile.files[0];
+            const lang = langSelector.value;
+            if (!file) {
+                errorText.innerHTML = '<strong class="font-bold">Erreur :</strong> Veuillez sélectionner un fichier.';
+                errorMessage.classList.remove('hidden');
+                return;
+            }
+
+            // Reset UI for new analysis
+            reportContainer.style.display = 'block';
+            loader.style.display = 'block';
+            reportContent.innerHTML = '';
+            errorMessage.classList.add('hidden');
+            document.documentElement.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
+
+
+            try {
+                const arrayBuffer = await file.arrayBuffer();
+                let textContent = '';
+
+                if (file.type === 'application/pdf') {
+                    const pdf = await pdfjsLib.getDocument({data: arrayBuffer}).promise;
+                    for (let i = 1; i <= pdf.numPages; i++) {
+                        const page = await pdf.getPage(i);
+                        const text = await page.getTextContent();
+                        textContent += text.items.map(s => s.str).join(' ');
+                    }
+                } else if (file.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
+                    const result = await mammoth.extractRawText({ arrayBuffer: arrayBuffer });
+                    textContent = result.value;
+                } else { // text/plain
+                    textContent = new TextDecoder("utf-8").decode(arrayBuffer);
+                }
+
+                if (!textContent.trim()) {
+                    throw new Error("Impossible d'extraire le texte du fichier. Il est peut-être vide ou corrompu.");
+                }
+                
+                if (textContent.length > 5000000) { 
+                     throw new Error("Le fichier est trop volumineux. Veuillez soumettre un texte plus court.");
+                }
+                
+                const evaluationDate = new Date().toLocaleDateString(lang, { year: 'numeric', month: 'long', day: 'numeric' });
+                await analyzeText(textContent, lang, evaluationDate);
+
+            } catch (error) {
+                console.error("Erreur de lecture du fichier:", error);
+                errorText.innerHTML = `<strong class="font-bold">Erreur :</strong> ${error.message}`;
+                errorMessage.classList.remove('hidden');
+                loader.style.display = 'none';
+            }
+        });
+
+        copyBtn.addEventListener('click', () => {
+            const textToCopy = reportContent.innerText;
+            const textArea = document.createElement('textarea');
+            textArea.value = textToCopy;
+            textArea.setAttribute('readonly', '');
+            textArea.style.position = 'absolute';
+            textArea.style.left = '-9999px';
+            document.body.appendChild(textArea);
+            textArea.select();
+            try {
+                document.execCommand('copy');
+                copyText.textContent = 'Copié !';
+                copyIcon.classList.add('hidden');
+                checkIcon.classList.remove('hidden');
+                setTimeout(() => {
+                    copyText.textContent = 'Copier';
+                    copyIcon.classList.remove('hidden');
+                    checkIcon.classList.add('hidden');
+                }, 2000);
+            } catch (err) {
+                console.error('Impossible de copier le texte', err);
+                copyText.textContent = 'Erreur';
+                 setTimeout(() => {
+                    copyText.textContent = 'Copier';
+                }, 2000);
+            }
+            document.body.removeChild(textArea);
+        });
+    </script>
+</body>
+</html>
